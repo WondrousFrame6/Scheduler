@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Scheduler.App/Scheduler.App.csproj" />
+  <Project Path="Scheduler.Core/Scheduler.Core.csproj" />
+  <Project Path="Scheduler.Data/Scheduler.Data.csproj" />
+  <Project Path="Scheduler.Tests/Scheduler.Tests.csproj" />
+</Solution>

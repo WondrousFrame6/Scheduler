@@ -1,0 +1,13 @@
+﻿<Window x:Class="Scheduler.App.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Авторизация" Height="220" Width="340" WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="16">
+        <TextBlock Text="Логин"/>
+        <TextBox x:Name="LoginBox" Text="admin" Margin="0,4,0,8"/>
+        <TextBlock Text="Пароль"/>
+        <PasswordBox x:Name="PasswordBox" Margin="0,4,0,12"/>
+        <Button Content="Войти" Height="30" Click="OnLogin"/>
+        <TextBlock x:Name="ErrorBox" Foreground="Red" Margin="0,8,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+</Window>
