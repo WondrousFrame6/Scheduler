@@ -92,17 +92,14 @@ static void RunTests(DateTime monday)
         var sch = new Scheduler.Core.Scheduler(h, docs, new WeightOptions());
         var res = sch.Build(reqs);
         var cancel = res.Appointments.Take(30).ToList();
-        foreach (var a in cancel)
-        {
-            var doc = docs.First(x => x.Id == a.DoctorId);
-            h.Release(doc.Id, doc.Cabinet, a.SlotStart);
-            res.Appointments.Remove(a);
-            var r = reqs.First(x => x.Id == a.RequestId);
-            r.Status = RequestStatus.New;
-        }
+        foreach (var a in cancel) sch.Cancel(res, a);
         int before = res.Appointments.Count;
-        var again = sch.Build(reqs);
-        Row("Массовая отмена 30 записей", "Слоты предложены повторно", again.Appointments.Count > 0 && before + again.Appointments.Count <= 300);
+        int waitingBefore = res.Waiting.Count;
+        int reoffered = sch.ReofferWaiting(res);
+        bool noOverlap = res.Appointments.GroupBy(a => (a.DoctorId, a.SlotStart)).All(g => g.Count() == 1);
+        Row("Массовая отмена 30 записей", "Слоты предложены повторно",
+            reoffered > 0 && res.Appointments.Count == before + reoffered
+            && res.Waiting.Count == waitingBefore - reoffered && noOverlap);
     }
     // 8. Локальный поиск не двигает зафиксированные
     {

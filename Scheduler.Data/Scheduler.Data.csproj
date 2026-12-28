@@ -6,7 +6,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
-    <ProjectReference Include="..\Scheduler.Core\Scheduler.Core.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

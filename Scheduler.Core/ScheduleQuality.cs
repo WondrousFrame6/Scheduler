@@ -39,12 +39,24 @@ public static class ScheduleQuality
     {
         int days = h.WorkingDays().Count();
         int totalSlots = doctors.Sum(d => d.SlotsPerDay * days);
-        int used = result.Appointments.Count;      // один приём = один слот
+        int used = result.Appointments.Count;
         int requests = result.Requests.Count;
-
         var byId = result.Requests.ToDictionary(r => r.Id);
-        int withPref = result.Requests.Count(r => r.PreferredDoctorId.HasValue);
-        int satisfied = result.Appointments.Count(a => byId[a.RequestId].PreferredDoctorId == a.DoctorId);
+
+        // Знаменатель: заявки, у которых есть хотя бы одно предпочтение
+        // (желаемый врач ИЛИ желаемый период)
+        int withPref = result.Requests.Count(r =>
+            r.PreferredDoctorId.HasValue || r.PreferredPeriod.HasValue);
+
+        // Числитель: заявки, у которых И врач совпал, И период совпал
+        // (если предпочтение не задано — оно считается автоматически удовлетворённым)
+        int satisfied = result.Appointments.Count(a =>
+        {
+            var r = byId[a.RequestId];
+            bool doctorOk = !r.PreferredDoctorId.HasValue || r.PreferredDoctorId == a.DoctorId;
+            bool periodOk = !r.PreferredPeriod.HasValue || InPeriod(a.SlotStart, r.PreferredPeriod.Value);
+            return doctorOk && periodOk;
+        });
 
         return new ScheduleMetrics
         {
@@ -58,4 +70,11 @@ public static class ScheduleQuality
             ElapsedSeconds = elapsed.TotalSeconds
         };
     }
+
+    private static bool InPeriod(DateTime t, DayPeriod p) => p switch
+    {
+        DayPeriod.Morning => t.Hour < 12,
+        DayPeriod.Afternoon => t.Hour >= 12 && t.Hour < 16,
+        _ => t.Hour >= 16
+    };
 }

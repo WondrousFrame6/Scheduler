@@ -125,6 +125,40 @@ public sealed class Scheduler
         _horizon.Occupy(d.Id, d.Cabinet, s.Start);
     }
 
+    /// Отмена записи администратором: слот освобождается, заявка получает статус «Отменена».
+    public bool Cancel(ScheduleResult result, Appointment appointment)
+    {
+        if (!appointment.IsActive || !result.Appointments.Contains(appointment)) return false;
+        var doctor = _doctors.FirstOrDefault(d => d.Id == appointment.DoctorId);
+        if (doctor is null) return false;
+
+        _horizon.Release(doctor.Id, doctor.Cabinet, appointment.SlotStart);
+        appointment.IsActive = false;
+        result.Appointments.Remove(appointment);
+
+        var request = result.Requests.FirstOrDefault(r => r.Id == appointment.RequestId);
+        if (request != null) request.Status = RequestStatus.Cancelled;
+        return true;
+    }
+
+    /// Повторное размещение заявок из листа ожидания по событию отмены записи (этап 4 методологии).
+    public int ReofferWaiting(ScheduleResult result)
+    {
+        int placed = 0;
+        var ordered = result.Waiting
+            .OrderBy(r => (int)r.PriorityGroup)
+            .ThenBy(r => r.Id)
+            .ToList();
+
+        foreach (var request in ordered)
+        {
+            if (!Place(request, result)) continue;
+            result.Waiting.Remove(request);
+            placed++;
+        }
+        return placed;
+    }
+
     private void ImproveByLocalSearch(ScheduleResult result)
     {
         var byId = result.Requests.ToDictionary(r => r.Id);

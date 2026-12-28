@@ -13,34 +13,41 @@ public partial class LoginWindow : Window
 
     private void OnLogin(object sender, RoutedEventArgs e)
     {
-        if (!File.Exists(DbPath))
+        ErrorBox.Text = "";
+        InfoBox.Text = "";
+
+        try
         {
-            ErrorBox.Text = $"Файл базы данных «{DbPath}» не найден. " +
-                            "Запустите генератор: dotnet run --project Scheduler.Tests -- seed";
-            return;
+            if (!File.Exists(DbPath))
+            {
+                using var seedDb = new ScheduleContext(DbPath);
+                DbSeeder.Seed(seedDb, new DateTime(2026, 12, 7));
+                InfoBox.Text = "Создана демонстрационная база данных (4 врача, 300 заявок).";
+            }
+
+            using var db = new ScheduleContext(DbPath);
+            db.Database.EnsureCreated();
+
+            var user = db.Users.FirstOrDefault(u => u.Login == LoginBox.Text.Trim());
+            if (user is null)
+            {
+                ErrorBox.Text = $"Пользователь '{LoginBox.Text}' не найден.";
+                return;
+            }
+
+            if (!PasswordHasher.Verify(PasswordBox.Password, user.PasswordHash))
+            {
+                ErrorBox.Text = "Неверный пароль.";
+                return;
+            }
+
+            var main = new MainWindow(user);
+            main.Show();
+            Close();
         }
-
-        using var db = new ScheduleContext(DbPath);
-        db.Database.EnsureCreated();
-
-        var user = db.Users.FirstOrDefault(u => u.Login == LoginBox.Text.Trim());
-
-        if (user is null)
+        catch (Exception ex)
         {
-            ErrorBox.Text = $"Пользователь '{LoginBox.Text}' не найден в БД";
-            return;
+            ErrorBox.Text = $"Ошибка входа: {ex.Message}";
         }
-
-        bool passwordValid = PasswordHasher.Verify(PasswordBox.Password, user.PasswordHash);
-
-        if (!passwordValid)
-        {
-            ErrorBox.Text = "Неверный пароль";
-            return;
-        }
-
-        var main = new MainWindow(user);
-        main.Show();
-        Close();
     }
 }

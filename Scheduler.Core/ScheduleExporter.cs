@@ -19,7 +19,14 @@ public static class ScheduleExporter
 
         lines.Add("");
         lines.Add("Лист ожидания");
-        lines.AddRange(result.Waiting.Select(r => r.Id.ToString()));
+        lines.Add("Заявка;Специальность;Группа приоритета;Предпочтительный врач;Дата;Период");
+        lines.AddRange(result.Waiting.Select(r => string.Join(';',
+            r.Id,
+            r.RequiredSpecialty,
+            (int)r.PriorityGroup,
+            r.PreferredDoctorId.HasValue ? names.GetValueOrDefault(r.PreferredDoctorId.Value, r.PreferredDoctorId.Value.ToString()) : "",
+            r.PreferredDate?.ToString("dd.MM.yyyy") ?? "",
+            r.PreferredPeriod?.ToString() ?? "")));
 
         File.WriteAllLines(path, lines, Encoding.UTF8);
     }

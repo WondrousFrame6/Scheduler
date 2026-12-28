@@ -17,20 +17,31 @@ public static class CsvImporter
         char sep = DetectSeparator(lines[0]);
         var list = new List<Doctor>();
 
+        int lineNo = 1;
         foreach (var line in lines.Skip(1).Where(l => !string.IsNullOrWhiteSpace(l)))
         {
-            var f = line.Split(sep);
-            list.Add(new Doctor
+            lineNo++;
+            try
             {
-                FullName = f[0].Trim(),
-                Specialty = f[1].Trim(),
-                AppointmentDuration = int.Parse(f[2]),
-                ShiftStart = TimeSpan.Parse(f[3], CultureInfo.InvariantCulture),
-                ShiftEnd = TimeSpan.Parse(f[4], CultureInfo.InvariantCulture),
-                LunchStart = TimeSpan.Parse(f[5], CultureInfo.InvariantCulture),
-                LunchEnd = TimeSpan.Parse(f[6], CultureInfo.InvariantCulture),
-                Cabinet = f[7].Trim()
-            });
+                var f = line.Split(sep);
+                if (f.Length < 8)
+                    throw new InvalidDataException("ожидается 8 полей: ФИО;Специальность;Длительность;НачалоСмены;КонецСмены;НачалоОбеда;КонецОбеда;Кабинет.");
+                list.Add(new Doctor
+                {
+                    FullName = f[0].Trim(),
+                    Specialty = f[1].Trim(),
+                    AppointmentDuration = int.Parse(f[2]),
+                    ShiftStart = TimeSpan.Parse(f[3], CultureInfo.InvariantCulture),
+                    ShiftEnd = TimeSpan.Parse(f[4], CultureInfo.InvariantCulture),
+                    LunchStart = TimeSpan.Parse(f[5], CultureInfo.InvariantCulture),
+                    LunchEnd = TimeSpan.Parse(f[6], CultureInfo.InvariantCulture),
+                    Cabinet = f[7].Trim()
+                });
+            }
+            catch (Exception ex) when (ex is FormatException or OverflowException or InvalidDataException)
+            {
+                throw new InvalidDataException($"Строка {lineNo}: {ex.Message}");
+            }
         }
         return list;
     }
@@ -42,23 +53,36 @@ public static class CsvImporter
         char sep = DetectSeparator(lines[0]);
         var list = new List<Request>();
 
+        int lineNo = 1;
         foreach (var line in lines.Skip(1).Where(l => !string.IsNullOrWhiteSpace(l)))
         {
-            var f = line.Split(sep);
-            var svc = services.First(s => s.Id == int.Parse(f[1]));
-            var r = new Request
+            lineNo++;
+            try
             {
-                PatientId = int.Parse(f[0]),
-                ServiceId = svc.Id,
-                RequiredSpecialty = svc.Specialty,
-                PreferredDoctorId = NInt(f[2]),
-                PreferredDate = NDate(f[3]),
-                PreferredTime = NTime(f[4]),
-                PreferredPeriod = NPeriod(f[5]),
-                Status = RequestStatus.New
-            };
-            r.PriorityGroup = Classify(r);
-            list.Add(r);
+                var f = line.Split(sep);
+                if (f.Length < 6)
+                    throw new InvalidDataException("ожидается 6 полей: Пациент;Услуга;Врач;Дата;Время;Период.");
+                int serviceId = int.Parse(f[1]);
+                var svc = services.FirstOrDefault(s => s.Id == serviceId)
+                    ?? throw new InvalidDataException($"услуга с кодом {serviceId} не найдена в справочнике.");
+                var r = new Request
+                {
+                    PatientId = int.Parse(f[0]),
+                    ServiceId = svc.Id,
+                    RequiredSpecialty = svc.Specialty,
+                    PreferredDoctorId = NInt(f[2]),
+                    PreferredDate = NDate(f[3]),
+                    PreferredTime = NTime(f[4]),
+                    PreferredPeriod = NPeriod(f[5]),
+                    Status = RequestStatus.New
+                };
+                r.PriorityGroup = Classify(r);
+                list.Add(r);
+            }
+            catch (Exception ex) when (ex is FormatException or OverflowException or InvalidDataException)
+            {
+                throw new InvalidDataException($"Строка {lineNo}: {ex.Message}");
+            }
         }
         return list;
     }
